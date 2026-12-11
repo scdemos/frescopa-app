@@ -81,7 +81,6 @@ app/
 ```sh
 npm install
 npm run lint
-node --test test/*.test.mjs
 npm start            # http://localhost:4321
 ```
 
