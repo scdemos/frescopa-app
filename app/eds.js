@@ -3,14 +3,18 @@
 // With ?preview it shows previewed content: that's how Frescopa Studio shows authors
 // their changes before they publish.
 export const ORG = 'scdemos';
-export const SITE_NAME = 'demo';
+const PARAMS = new URLSearchParams(window.location.search);
+export const SITE_NAME = PARAMS.get('site') ?? 'demo';
+if (SITE_NAME.length > 50 || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(SITE_NAME)) {
+  throw new Error('Invalid site parameter: use up to 50 lowercase letters, numbers and single hyphens.');
+}
 // Where the Frescopa content lives in the site (a folder such as /drafts/frescopa while
 // it's authored there), and the site branch that serves its code.
 const CONTENT_ROOT = '';
 const BRANCH = 'main';
 // ?preview: Frescopa Studio opened the app, so it reads previewed content and takes
 // the author's drafts from Studio.
-export const STUDIO_PREVIEW = new URLSearchParams(window.location.search).has('preview');
+export const STUDIO_PREVIEW = PARAMS.has('preview');
 // Draft pages aren't published, so while the content lives under /drafts the app
 // always reads previewed content.
 export const PREVIEW = CONTENT_ROOT.startsWith('/drafts/') || STUDIO_PREVIEW;
@@ -33,7 +37,7 @@ export function isFragmentPath(path) {
 // See https://www.aem.live/docs/ew/administering/structured-content
 // Which app document to show: ?doc= names one in an /app folder of the site (Frescopa
 // Studio passes the document it edits, e.g. /en/app/experience-next for a next release).
-const DOC_PARAM = new URLSearchParams(window.location.search).get('doc') || '';
+const DOC_PARAM = PARAMS.get('doc') || '';
 export const DOCUMENT = /^(\/[a-z0-9][a-z0-9-]*)*\/app\/[a-z0-9][a-z0-9-]*$/.test(DOC_PARAM)
   ? DOC_PARAM
   : `${LOCALE}/app/experience`;
