@@ -23,9 +23,10 @@ const SCREENS = {
   },
 };
 
-// Frescopa Studio is a DA app: DA serves it from its preview host for the site's
-// branch (and from `aem up` on localhost:3000 with ?ref=local while developing it).
-const STUDIO_ORIGIN = /^https:\/\/[a-z0-9-]+--demo--scdemos\.preview\.da\.live$/;
+// Frescopa Studio is a DA app: DA serves it from its preview host for the branch of the
+// site whose code it runs, demo or its Helix 6 copy demo-hlx6 (and from `aem up` on
+// localhost:3000 with ?ref=local while developing it).
+const STUDIO_ORIGIN = /^https:\/\/[a-z0-9-]+--(demo|demo-hlx6)--scdemos\.preview\.da\.live$/;
 const fromStudio = (event) => event.source === window.parent && window.parent !== window
   && (STUDIO_ORIGIN.test(event.origin) || (LOCAL && event.origin === 'http://localhost:3000'));
 

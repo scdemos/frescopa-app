@@ -2,8 +2,18 @@
 // It shows published content (previewed content while CONTENT_ROOT is under /drafts).
 // With ?preview it shows previewed content: that's how Frescopa Studio shows authors
 // their changes before they publish.
-export const ORG = 'scdemos';
-export const SITE_NAME = 'demo';
+// The Frescopa sites, and how each delivers its structured content (the app document):
+// - a DA site keeps it as HTML, read as JSON through the structured content worker
+// - a Helix 6 site keeps it as JSON, delivered as <path>.json
+// ?site= picks one (Frescopa Studio's channels can pass it). Only these: aem-embed runs
+// the code of the site it shows (see siteUrl).
+const SITES = {
+  'scdemos/demo': 'worker',
+  'scdemos/demo-hlx6': 'json',
+};
+const SITE_PARAM = new URLSearchParams(window.location.search).get('site');
+const FRESCOPA = Object.hasOwn(SITES, SITE_PARAM) ? SITE_PARAM : 'scdemos/demo';
+export const [ORG, SITE_NAME] = FRESCOPA.split('/');
 // Where the Frescopa content lives in the site (a folder such as /drafts/frescopa while
 // it's authored there), and the site branch that serves its code.
 const CONTENT_ROOT = '';
@@ -37,7 +47,9 @@ const DOC_PARAM = new URLSearchParams(window.location.search).get('doc') || '';
 export const DOCUMENT = /^(\/[a-z0-9][a-z0-9-]*)*\/app\/[a-z0-9][a-z0-9-]*$/.test(DOC_PARAM)
   ? DOC_PARAM
   : `${LOCALE}/app/experience`;
-export const EXPERIENCE = `https://da-sc.adobeaem.workers.dev/${PREVIEW ? 'preview' : 'live'}/${ORG}/${SITE_NAME}${DOCUMENT}`;
+export const EXPERIENCE = SITES[FRESCOPA] === 'json'
+  ? `${SITE}${DOCUMENT}.json`
+  : `https://da-sc.adobeaem.workers.dev/${PREVIEW ? 'preview' : 'live'}/${ORG}/${SITE_NAME}${DOCUMENT}`;
 
 /**
  * Absolute URL on the site for a site path. Anything that resolves to another host
