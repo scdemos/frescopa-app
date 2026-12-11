@@ -8,6 +8,18 @@ A small installable web app (PWA) for Frescopa. It has no content of its own: ev
 
 The app reads published content from `https://main--demo--scdemos.aem.live/en/…`. With `?preview` (how Frescopa Studio opens it) it reads previewed content instead. `CONTENT_ROOT` and `BRANCH` in `app/eds.js` say where the content and site code live, if that ever moves (e.g. `/drafts/<name>` on a branch).
 
+### Open a Frescopa clone
+
+Use `?site=mywknd` on the app URL to read a compatible Frescopa clone in `scdemos`:
+
+- Published: `https://scdemos.github.io/frescopa-app/app/?site=mywknd`
+- Preview: `https://scdemos.github.io/frescopa-app/app/?site=mywknd&preview`
+- Another app document: `https://scdemos.github.io/frescopa-app/app/?site=mywknd&preview&doc=/en/app/experience-next`
+
+Without `site`, the app still reads `demo`. A supplied site must use up to 50 lowercase letters, numbers and single hyphens; invalid values are rejected. The clone must retain the app document, supporting content, scripts and CORS configuration. On `localhost`, site code and content still come from `localhost:3000` as described below.
+
+This selects browser content only: it does not change app branding or the installed app's start URL, and it does not expand the trusted Studio origins.
+
 ## Two ways the app reuses site content
 
 **Native screens from structured data.** The app reads JSON that the site already publishes and draws its own UI.
@@ -69,6 +81,7 @@ app/
 ```sh
 npm install
 npm run lint
+node --test test/*.test.mjs
 npm start            # http://localhost:4321
 ```
 
