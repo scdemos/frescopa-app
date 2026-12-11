@@ -1,8 +1,9 @@
 // Demo page: shows the app in a phone frame and lists the content it loads from the site.
-// On a phone, open the app itself.
-if (window.matchMedia('(max-width: 599px)').matches) window.location.replace('app/');
-
+// The page's query (e.g. ?site=) goes to the app. On a phone, open the app itself.
+const appUrl = `app/${window.location.search}`;
 const frame = document.getElementById('app');
+if (window.matchMedia('(max-width: 599px)').matches) window.location.replace(appUrl);
+else frame.src = appUrl;
 const requests = document.getElementById('requests');
 
 window.addEventListener('message', (event) => {
