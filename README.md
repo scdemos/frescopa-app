@@ -35,7 +35,7 @@ Authors run the app from one document in DA: [`/en/app/experience`](https://da.l
 - live: `https://da-sc.adobeaem.workers.dev/live/scdemos/demo/en/app/experience`
 - preview: the same URL with `preview`, used in preview mode
 
-On a Helix 6 site, structured content is stored as JSON and delivered as is, so with `?site=scdemos/demo-hlx6` the app reads `https://main--demo-hlx6--scdemos.aem.live/en/app/experience.json` (`aem.page` in preview mode). That needs the document saved as JSON: documents created as HTML before the site moved to Helix 6 have to be converted first, and until demo-hlx6's app document is converted ([scdemos/demo#272](https://github.com/scdemos/demo/issues/272)) the app shows its start error there. The site must also send `access-control-allow-origin` (its headers config), and the Shop tab needs the site's products in Edge Commerce.
+On a Helix 6 site, structured content is stored as JSON and delivered as is, so with `?site=scdemos/demo-hlx6` the app reads `https://main--demo-hlx6--scdemos.aem.live/en/app/experience.json` (`aem.page` in preview mode). That needs the document saved as JSON: documents created as HTML before the site moved to Helix 6 have to be converted first, and until demo-hlx6's app document is converted ([scdemos/demo#272](https://github.com/scdemos/demo/issues/272)) the app shows its start error there. The Shop tab needs the site's products in Edge Commerce.
 
 **Other app documents:** `?doc=` names a different app document in an `/app` folder of the site, e.g. `?doc=/en/app/experience-next` for a next release. Studio passes it through the `{path}` token of a channel URL (`…/app/?{tier}&doc={path}`), so a release can be built and shown in Studio while it's only saved in DA, never previewed or published.
 
