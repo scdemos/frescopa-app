@@ -4,7 +4,7 @@ const appUrl = `app/${window.location.search}`;
 if (window.matchMedia('(max-width: 599px)').matches) window.location.replace(appUrl);
 
 const frame = document.getElementById('app');
-if (window.location.search) frame.src = appUrl;
+frame.src = appUrl;
 const requests = document.getElementById('requests');
 
 window.addEventListener('message', (event) => {
