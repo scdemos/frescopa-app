@@ -1,19 +1,19 @@
-// Everything the app reads comes from the Frescopa site on AEM Edge Delivery Services.
+// Everything the app reads comes from a Frescopa site on AEM Edge Delivery Services
+// (scdemos/demo, unless ?site= picks another).
 // It shows published content (previewed content while CONTENT_ROOT is under /drafts).
 // With ?preview it shows previewed content: that's how Frescopa Studio shows authors
 // their changes before they publish.
-// The Frescopa sites, and how each delivers its structured content (the app document):
-// - a DA site keeps it as HTML, read as JSON through the structured content worker
-// - a Helix 6 site keeps it as JSON, delivered as <path>.json
-// ?site= picks one (Frescopa Studio's channels can pass it). Only these: aem-embed runs
-// the code of the site it shows (see siteUrl).
+// The Frescopa sites the app can show, and how each delivers the app document (below).
+// ?site= picks one (a Frescopa Studio channel can pass it); any other value shows
+// scdemos/demo. The list is closed because aem-embed runs the code of the site it
+// shows (see siteUrl).
 const SITES = {
   'scdemos/demo': 'worker',
   'scdemos/demo-hlx6': 'json',
 };
 const SITE_PARAM = new URLSearchParams(window.location.search).get('site');
-const FRESCOPA = Object.hasOwn(SITES, SITE_PARAM) ? SITE_PARAM : 'scdemos/demo';
-export const [ORG, SITE_NAME] = FRESCOPA.split('/');
+const ORG_SITE = Object.hasOwn(SITES, SITE_PARAM) ? SITE_PARAM : 'scdemos/demo';
+export const [ORG, SITE_NAME] = ORG_SITE.split('/');
 // Where the Frescopa content lives in the site (a folder such as /drafts/frescopa while
 // it's authored there), and the site branch that serves its code.
 const CONTENT_ROOT = '';
@@ -39,7 +39,9 @@ export function isFragmentPath(path) {
 }
 
 // The app document: tabs, quick actions, featured campaign, screen text and labels.
-// Authored as structured content in DA and delivered as JSON.
+// Authored as structured content in DA. A DA site keeps it as HTML, which the structured
+// content worker delivers as JSON; a Helix 6 site keeps it as JSON and delivers it as
+// <path>.json.
 // See https://www.aem.live/docs/ew/administering/structured-content
 // Which app document to show: ?doc= names one in an /app folder of the site (Frescopa
 // Studio passes the document it edits, e.g. /en/app/experience-next for a next release).
@@ -47,7 +49,7 @@ const DOC_PARAM = new URLSearchParams(window.location.search).get('doc') || '';
 export const DOCUMENT = /^(\/[a-z0-9][a-z0-9-]*)*\/app\/[a-z0-9][a-z0-9-]*$/.test(DOC_PARAM)
   ? DOC_PARAM
   : `${LOCALE}/app/experience`;
-export const EXPERIENCE = SITES[FRESCOPA] === 'json'
+export const EXPERIENCE = SITES[ORG_SITE] === 'json'
   ? `${SITE}${DOCUMENT}.json`
   : `https://da-sc.adobeaem.workers.dev/${PREVIEW ? 'preview' : 'live'}/${ORG}/${SITE_NAME}${DOCUMENT}`;
 
