@@ -1,8 +1,10 @@
 // Demo page: shows the app in a phone frame and lists the content it loads from the site.
 // On a phone, open the app itself.
-if (window.matchMedia('(max-width: 599px)').matches) window.location.replace('app/');
+const appUrl = `app/${window.location.search}`;
+if (window.matchMedia('(max-width: 599px)').matches) window.location.replace(appUrl);
 
 const frame = document.getElementById('app');
+frame.src = appUrl;
 const requests = document.getElementById('requests');
 
 window.addEventListener('message', (event) => {
