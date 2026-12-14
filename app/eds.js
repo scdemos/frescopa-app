@@ -38,8 +38,9 @@ export function isFragmentPath(path) {
 // The app document: tabs, quick actions, featured campaign, screen text and labels.
 // Authored as structured content in DA. A Helix 6 site keeps it as JSON and delivers it
 // as <path>.json; a DA site keeps it as HTML, which the structured content worker
-// delivers as JSON. The app asks the site for <path>.json and goes to the worker when
-// the site has none (404), so DA sites, Helix 6 sites and their clones all work.
+// delivers as JSON. The AEM admin's ping tells the two apart (a Helix 6 site answers
+// with x-api-upgrade-available, as in Frescopa Studio), so DA sites, Helix 6 sites and
+// their clones all work, and the app only calls the worker for a DA site.
 // See https://www.aem.live/docs/ew/administering/structured-content
 // Which app document to show: ?doc= names one in an /app folder of the site (Frescopa
 // Studio passes the document it edits, e.g. /en/app/experience-next for a next release).
@@ -51,6 +52,7 @@ export const EXPERIENCE = [
   `${SITE}${DOCUMENT}.json`,
   `https://da-sc.adobeaem.workers.dev/${PREVIEW ? 'preview' : 'live'}/${ORG}/${SITE_NAME}${DOCUMENT}`,
 ];
+export const PING = `https://admin.hlx.page/ping/${ORG}/${SITE_NAME}`;
 
 /**
  * Absolute URL on the site for a site path. Anything that resolves to another host
@@ -107,8 +109,10 @@ export async function getProducts(index) {
 /** The app document's data. */
 export async function getExperience() {
   const [json, worker] = EXPERIENCE;
-  const site = await fetch(json, { cache: 'no-cache' });
-  const resp = site.status === 404 ? await fetch(worker, { cache: 'no-cache' }) : site;
+  const ping = await fetch(PING);
+  if (!ping.ok) throw new Error(`site check: ${ping.status}`);
+  const helix6 = ping.headers.has('x-api-upgrade-available');
+  const resp = await fetch(helix6 ? json : worker, { cache: 'no-cache' });
   if (!resp.ok) throw new Error(`app document: ${resp.status}`);
   return (await resp.json()).data;
 }
