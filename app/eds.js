@@ -1,8 +1,11 @@
-// Everything the app reads comes from the Frescopa site on AEM Edge Delivery Services.
+// Everything the app reads comes from a Frescopa site on AEM Edge Delivery Services
+// (scdemos/demo, unless ?site= picks another).
 // It shows published content (previewed content while CONTENT_ROOT is under /drafts).
 // With ?preview it shows previewed content: that's how Frescopa Studio shows authors
 // their changes before they publish.
 export const ORG = 'scdemos';
+// ?site= picks another Frescopa site in scdemos, such as a clone (a Frescopa Studio
+// channel can pass it as {site}); without it the app shows scdemos/demo.
 const PARAMS = new URLSearchParams(window.location.search);
 export const SITE_NAME = PARAMS.get('site') ?? 'demo';
 if (SITE_NAME.length > 50 || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(SITE_NAME)) {
@@ -33,7 +36,11 @@ export function isFragmentPath(path) {
 }
 
 // The app document: tabs, quick actions, featured campaign, screen text and labels.
-// Authored as structured content in DA and delivered as JSON.
+// Authored as structured content in DA. A Helix 6 site keeps it as JSON and delivers it
+// as <path>.json; a DA site keeps it as HTML, which the structured content worker
+// delivers as JSON. The AEM admin's ping tells the two apart (a Helix 6 site answers
+// with x-api-upgrade-available, as in Frescopa Studio), so DA sites, Helix 6 sites and
+// their clones all work, and the app only calls the worker for a DA site.
 // See https://www.aem.live/docs/ew/administering/structured-content
 // Which app document to show: ?doc= names one in an /app folder of the site (Frescopa
 // Studio passes the document it edits, e.g. /en/app/experience-next for a next release).
@@ -41,7 +48,11 @@ const DOC_PARAM = PARAMS.get('doc') || '';
 export const DOCUMENT = /^(\/[a-z0-9][a-z0-9-]*)*\/app\/[a-z0-9][a-z0-9-]*$/.test(DOC_PARAM)
   ? DOC_PARAM
   : `${LOCALE}/app/experience`;
-export const EXPERIENCE = `https://da-sc.adobeaem.workers.dev/${PREVIEW ? 'preview' : 'live'}/${ORG}/${SITE_NAME}${DOCUMENT}`;
+export const EXPERIENCE = [
+  `${SITE}${DOCUMENT}.json`,
+  `https://da-sc.adobeaem.workers.dev/${PREVIEW ? 'preview' : 'live'}/${ORG}/${SITE_NAME}${DOCUMENT}`,
+];
+export const PING = `https://admin.hlx.page/ping/${ORG}/${SITE_NAME}`;
 
 /**
  * Absolute URL on the site for a site path. Anything that resolves to another host
@@ -97,7 +108,11 @@ export async function getProducts(index) {
 
 /** The app document's data. */
 export async function getExperience() {
-  const resp = await fetch(EXPERIENCE, { cache: 'no-cache' });
+  const [json, worker] = EXPERIENCE;
+  const ping = await fetch(PING);
+  if (!ping.ok) throw new Error(`site check: ${ping.status}`);
+  const helix6 = ping.headers.has('x-api-upgrade-available');
+  const resp = await fetch(helix6 ? json : worker, { cache: 'no-cache' });
   if (!resp.ok) throw new Error(`app document: ${resp.status}`);
   return (await resp.json()).data;
 }
