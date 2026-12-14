@@ -3,24 +3,21 @@
 // It shows published content (previewed content while CONTENT_ROOT is under /drafts).
 // With ?preview it shows previewed content: that's how Frescopa Studio shows authors
 // their changes before they publish.
-// The Frescopa sites the app can show, and how each delivers the app document (below).
-// ?site= picks one (a Frescopa Studio channel can pass it); any other value shows
-// scdemos/demo. The list is closed because aem-embed runs the code of the site it
-// shows (see siteUrl).
-const SITES = {
-  'scdemos/demo': 'worker',
-  'scdemos/demo-hlx6': 'json',
-};
-const SITE_PARAM = new URLSearchParams(window.location.search).get('site');
-const ORG_SITE = Object.hasOwn(SITES, SITE_PARAM) ? SITE_PARAM : 'scdemos/demo';
-export const [ORG, SITE_NAME] = ORG_SITE.split('/');
+export const ORG = 'scdemos';
+// ?site= picks another Frescopa site in scdemos, such as a clone (a Frescopa Studio
+// channel can pass it as {site}); without it the app shows scdemos/demo.
+const PARAMS = new URLSearchParams(window.location.search);
+export const SITE_NAME = PARAMS.get('site') ?? 'demo';
+if (SITE_NAME.length > 50 || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(SITE_NAME)) {
+  throw new Error('Invalid site parameter: use up to 50 lowercase letters, numbers and single hyphens.');
+}
 // Where the Frescopa content lives in the site (a folder such as /drafts/frescopa while
 // it's authored there), and the site branch that serves its code.
 const CONTENT_ROOT = '';
 const BRANCH = 'main';
 // ?preview: Frescopa Studio opened the app, so it reads previewed content and takes
 // the author's drafts from Studio.
-export const STUDIO_PREVIEW = new URLSearchParams(window.location.search).has('preview');
+export const STUDIO_PREVIEW = PARAMS.has('preview');
 // Draft pages aren't published, so while the content lives under /drafts the app
 // always reads previewed content.
 export const PREVIEW = CONTENT_ROOT.startsWith('/drafts/') || STUDIO_PREVIEW;
@@ -39,19 +36,21 @@ export function isFragmentPath(path) {
 }
 
 // The app document: tabs, quick actions, featured campaign, screen text and labels.
-// Authored as structured content in DA. A DA site keeps it as HTML, which the structured
-// content worker delivers as JSON; a Helix 6 site keeps it as JSON and delivers it as
-// <path>.json.
+// Authored as structured content in DA. A Helix 6 site keeps it as JSON and delivers it
+// as <path>.json; a DA site keeps it as HTML, which the structured content worker
+// delivers as JSON. The app asks the site for <path>.json and goes to the worker when
+// the site has none (404), so DA sites, Helix 6 sites and their clones all work.
 // See https://www.aem.live/docs/ew/administering/structured-content
 // Which app document to show: ?doc= names one in an /app folder of the site (Frescopa
 // Studio passes the document it edits, e.g. /en/app/experience-next for a next release).
-const DOC_PARAM = new URLSearchParams(window.location.search).get('doc') || '';
+const DOC_PARAM = PARAMS.get('doc') || '';
 export const DOCUMENT = /^(\/[a-z0-9][a-z0-9-]*)*\/app\/[a-z0-9][a-z0-9-]*$/.test(DOC_PARAM)
   ? DOC_PARAM
   : `${LOCALE}/app/experience`;
-export const EXPERIENCE = SITES[ORG_SITE] === 'json'
-  ? `${SITE}${DOCUMENT}.json`
-  : `https://da-sc.adobeaem.workers.dev/${PREVIEW ? 'preview' : 'live'}/${ORG}/${SITE_NAME}${DOCUMENT}`;
+export const EXPERIENCE = [
+  `${SITE}${DOCUMENT}.json`,
+  `https://da-sc.adobeaem.workers.dev/${PREVIEW ? 'preview' : 'live'}/${ORG}/${SITE_NAME}${DOCUMENT}`,
+];
 
 /**
  * Absolute URL on the site for a site path. Anything that resolves to another host
@@ -107,7 +106,9 @@ export async function getProducts(index) {
 
 /** The app document's data. */
 export async function getExperience() {
-  const resp = await fetch(EXPERIENCE, { cache: 'no-cache' });
+  const [json, worker] = EXPERIENCE;
+  const site = await fetch(json, { cache: 'no-cache' });
+  const resp = site.status === 404 ? await fetch(worker, { cache: 'no-cache' }) : site;
   if (!resp.ok) throw new Error(`app document: ${resp.status}`);
   return (await resp.json()).data;
 }

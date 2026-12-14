@@ -192,7 +192,7 @@ function reportRequests() {
   new PerformanceObserver((list) => {
     list.getEntries()
       .map((e) => {
-        if (e.name.startsWith(EXPERIENCE)) return { e, path: `${DOCUMENT} (app document)` };
+        if (EXPERIENCE.some((url) => e.name.startsWith(url))) return { e, path: `${DOCUMENT} (app document)` };
         if (e.name.startsWith(SITE) && /\.(json|plain\.html)(\?|$)/.test(e.name)) return { e, path: e.name.slice(SITE.length) };
         return null;
       })

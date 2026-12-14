@@ -6,7 +6,19 @@ A small installable web app (PWA) for Frescopa. It has no content of its own: ev
 - Demo page (app in a phone frame, plus the content requests it makes): https://scdemos.github.io/frescopa-app/
 - Site: the Frescopa site in [scdemos/demo](https://github.com/scdemos/demo)
 
-The app reads published content from `https://main--demo--scdemos.aem.live/en/…`. With `?preview` (how Frescopa Studio opens it) it reads previewed content instead. `?site=scdemos/demo-hlx6` shows the Helix 6 copy of the site instead; `SITES` in `app/eds.js` lists the sites it can show. The demo page passes its query to the app, so `?site=` works there too. An installed app starts without it. `CONTENT_ROOT` and `BRANCH` in `app/eds.js` say where the content and site code live, if that ever moves (e.g. `/drafts/<name>` on a branch).
+The app reads published content from `https://main--demo--scdemos.aem.live/en/…`. With `?preview` (how Frescopa Studio opens it) it reads previewed content instead. `?site=demo-hlx6` shows the Helix 6 copy of the site instead (any other site in `scdemos` works the same way, see below). The demo page passes its query to the app, so `?site=` works there too. An installed app starts without it. `CONTENT_ROOT` and `BRANCH` in `app/eds.js` say where the content and site code live, if that ever moves (e.g. `/drafts/<name>` on a branch).
+
+### Open a Frescopa clone
+
+Use `?site=mywknd` on the app URL to read a compatible Frescopa clone in `scdemos`:
+
+- Published: `https://scdemos.github.io/frescopa-app/app/?site=mywknd`
+- Preview: `https://scdemos.github.io/frescopa-app/app/?site=mywknd&preview`
+- Another app document: `https://scdemos.github.io/frescopa-app/app/?site=mywknd&preview&doc=/en/app/experience-next`
+
+Without `site`, the app still reads `demo`. A supplied site must use up to 50 lowercase letters, numbers and single hyphens; invalid values are rejected. The clone must retain the app document, supporting content, scripts and CORS configuration. On `localhost`, site code and content still come from `localhost:3000` as described below.
+
+This selects browser content only: it does not change app branding or the installed app's start URL, and it does not expand the trusted Studio origins.
 
 ## Two ways the app reuses site content
 
@@ -35,11 +47,11 @@ Authors run the app from one document in DA: [`/en/app/experience`](https://da.l
 - live: `https://da-sc.adobeaem.workers.dev/live/scdemos/demo/en/app/experience`
 - preview: the same URL with `preview`, used in preview mode
 
-On a Helix 6 site, structured content is stored as JSON and delivered as is, so with `?site=scdemos/demo-hlx6` the app reads `https://main--demo-hlx6--scdemos.aem.live/en/app/experience.json` (`aem.page` in preview mode). That needs the document saved as JSON: documents created as HTML before the site moved to Helix 6 have to be converted first, as demo-hlx6's were in [scdemos/demo#272](https://github.com/scdemos/demo/issues/272). The Shop tab needs the site's products in Edge Commerce.
+On a Helix 6 site, structured content is stored as JSON and delivered as is, so with `?site=demo-hlx6` the app reads `https://main--demo-hlx6--scdemos.aem.live/en/app/experience.json` (`aem.page` in preview mode). The app asks every site for that `.json` first and goes to the worker when the site answers 404, so DA sites, Helix 6 sites and their clones all work. That needs the document saved as JSON: documents created as HTML before the site moved to Helix 6 have to be converted first, as demo-hlx6's were in [scdemos/demo#272](https://github.com/scdemos/demo/issues/272). The Shop tab needs the site's products in Edge Commerce.
 
 **Other app documents:** `?doc=` names a different app document in an `/app` folder of the site, e.g. `?doc=/en/app/experience-next` for a next release. Studio passes it through the `{path}` token of a channel URL (`…/app/?{tier}&doc={path}`), so a release can be built and shown in Studio while it's only saved in DA, never previewed or published.
 
-Edit it in **Frescopa Studio**, a DA app in the site repo: [`/tools/frescopa-studio`](https://da.live/app/scdemos/demo/tools/frescopa-studio/frescopa-studio#/scdemos/demo/en/app/experience). Studio shows the form next to the app on a phone, and the app updates as you type: it accepts drafts from Studio on `https://*--demo--scdemos.preview.da.live`, or `https://*--demo-hlx6--scdemos.preview.da.live` when Studio runs from the Helix 6 copy, and only for the document of the site it shows. A channel for the Helix 6 copy passes the site: `…/app/?{tier}&site={org}/{site}`. Preview updates what `?preview` shows; Publish updates the live app on its next start. Studio finds the app through the `channels` sheet of the site's DA config. DA's own form editor (link above) opens the same document.
+Edit it in **Frescopa Studio**, a DA app in the site repo: [`/tools/frescopa-studio`](https://da.live/app/scdemos/demo/tools/frescopa-studio/frescopa-studio#/scdemos/demo/en/app/experience). Studio shows the form next to the app on a phone, and the app updates as you type: it accepts drafts from Studio on `https://*--demo--scdemos.preview.da.live`, or `https://*--demo-hlx6--scdemos.preview.da.live` when Studio runs from the Helix 6 copy, and only for the document of the site it shows. A channel for another site passes it: `…/app/?{tier}&site={site}`. Preview updates what `?preview` shows; Publish updates the live app on its next start. Studio finds the app through the `channels` sheet of the site's DA config. DA's own form editor (link above) opens the same document.
 
 | Field | Controls |
 |---|---|
