@@ -12,7 +12,7 @@ body {
   align-items: center;
   justify-content: center;
   min-height: 100vh;
-  padding: 32px 16px;
+  padding: 56px 16px 32px;
   box-sizing: border-box;
 }
 
@@ -94,4 +94,29 @@ body {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/* hides or shows the request panel; sits in its own strip so it never covers the phone or panel */
+.network-toggle {
+  position: fixed;
+  top: 12px;
+  right: 16px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  border-radius: 99px;
+  background: #151325;
+  color: #eee;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.network-toggle input {
+  margin: 0;
+  accent-color: #d6300d;
+}
+
+.no-network .panel {
+  display: none;
 }

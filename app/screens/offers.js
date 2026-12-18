@@ -1,6 +1,6 @@
-import { getSheet } from '../eds.js';
+import { getRows } from '../eds.js';
 import { el, format } from '../ui.js';
-import card from './card.js';
+import card, { itemLink } from './card.js';
 
 const time = (date, empty) => (date ? new Date(date).getTime() : empty);
 
@@ -14,9 +14,9 @@ function current(rows) {
 }
 
 export default async function offers(screen) {
-  const rows = current(await getSheet(screen.source));
+  const rows = current(await getRows(screen.source));
   return el('div.screen', {},
     el('h1', {}, screen.title),
     el('p.screen-subtitle', {}, format(screen.subtitle, { n: rows.length })),
-    el('div.cards', {}, rows.map((o) => card(o, { highlight: o.featured === 'true' }))));
+    el('div.cards', {}, rows.map((o) => card(o, { highlight: o.featured === 'true', link: itemLink(screen, o) }))));
 }
