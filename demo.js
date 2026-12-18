@@ -19,6 +19,23 @@ window.addEventListener('message', (event) => {
   while (requests.children.length > 20) requests.lastElementChild.remove();
 });
 
+// The request panel: shown by default; ?network=off or the checkbox hides it, and the browser
+// remembers the choice.
+const networkToggle = document.getElementById('network-toggle');
+const NETWORK_KEY = 'frescopa-app-network';
+function showNetwork(on) {
+  document.body.classList.toggle('no-network', !on);
+  networkToggle.checked = on;
+}
+let networkPref = null;
+try { networkPref = window.localStorage.getItem(NETWORK_KEY); } catch { /* storage blocked */ }
+const networkParam = new URLSearchParams(window.location.search).get('network');
+showNetwork(networkParam ? networkParam !== 'off' : networkPref !== 'off');
+networkToggle.addEventListener('change', () => {
+  showNetwork(networkToggle.checked);
+  try { window.localStorage.setItem(NETWORK_KEY, networkToggle.checked ? 'on' : 'off'); } catch { /* storage blocked */ }
+});
+
 document.getElementById('reload').addEventListener('click', () => {
   requests.replaceChildren();
   frame.contentWindow.location.reload();

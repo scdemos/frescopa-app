@@ -64,6 +64,29 @@ Edit it in **Frescopa Studio**, a DA app in the site repo: [`/tools/frescopa-stu
 
 Icons: `home`, `tag`, `bag`, `person`, `pin`, `calendar`, `clock`, `chat`. A new kind of screen (a new layout) or icon is the only change that needs code.
 
+### One app for every demo site
+
+The same app serves `scdemos/demo`, `scdemos/demo-sc` and their clones: `?site=<site>` picks the site (default `demo`). These optional fields of the app document fit it to any site's content and brand. Without them the app behaves as it always has for Frescopa.
+
+| Field | Controls |
+|---|---|
+| Brand | App name, colours (accent, text, background, cards, secondary text, highlight) and font (family plus a Google Fonts, Adobe Fonts or Bunny Fonts stylesheet) |
+| Member card on Home | The member Home shows (name, programme, tier, points), or hide it for a brand without a loyalty programme |
+| Screens | List screens that tabs and quick actions open by id. An id of `offers`, `shop` or `houses` changes that screen; any other id adds one. Layout `cards`, `offers` (running offers, featured first), `places` (addresses and hours) or `products`. Optional *Item opens*, like `/en/booking?location={id}`; empty opens the item's own page |
+| Rows on Home | Rows of cards under the featured campaign |
+
+A *List* (a screen's or a row's source) is one of:
+
+- a sheet or query index: `/en/data/offers.json`
+- a Structured Content collection: `/en/data/collections/offers`. Its entries become cards and open their own page, which the site renders from the entry (JSON2HTML)
+- the pages of a folder: `pages:/en/stories/` (from the query index)
+
+`scdemos/demo-sc` keeps its app document at `/en/app/experience` (a Structured Content site serves it as JSON) and lists its collections; its `models/frescopa-app.json` is the schema with these fields.
+
+**A site without an app document** still opens: Home and up to four tabs, one per main folder of its pages, from the query index.
+
+**Network requests:** the demo page's checkbox (top right) hides or shows the request panel; `?network=off` or `on` sets it, and the browser remembers the choice.
+
 ## Code
 
 No build step, no runtime dependencies.

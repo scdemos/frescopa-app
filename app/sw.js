@@ -1,9 +1,9 @@
 // Caches the app's own files so it opens quickly and its shell works offline.
 // Content always comes fresh from AEM (offline, the app shows its can't-load screen).
-const CACHE = 'frescopa-app-v1';
+const CACHE = 'frescopa-app-v2';
 const FILES = [
   './', 'index.html', 'app.css', 'app.js', 'eds.js', 'ui.js', 'sheet.js',
-  'screens/home.js', 'screens/card.js', 'screens/offers.js', 'screens/products.js', 'screens/locations.js', 'screens/page.js',
+  'screens/home.js', 'screens/card.js', 'screens/offers.js', 'screens/products.js', 'screens/locations.js', 'screens/page.js', 'screens/cards.js',
   'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png',
 ];
 

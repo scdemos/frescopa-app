@@ -90,6 +90,82 @@ export async function getSheet(path) {
   return (await getJSON(path)).data;
 }
 
+const slug = (path) => path.split('/').pop();
+
+/**
+ * A Structured Content entry as a row with the columns the screens read from sheets
+ * (title, summary, image, badge, audience, priceLabel, url; name, street, city, hours
+ * for places), so a screen shows a sheet or a collection the same way. Its url is the
+ * entry's page, which the site renders from the entry (JSON2HTML).
+ */
+function entryRow(path, { data: d = {} }) {
+  let image = '';
+  if (d.image?.src) {
+    // entries keep their images next to them: ./media_….jpg#width=…
+    const url = new URL(d.image.src, `${SITE}${path}`);
+    url.hash = '';
+    // the site's media: a card-sized, compressed copy
+    if (url.origin === SITE) url.search = '?width=750&format=webply&optimize=medium';
+    image = url.href;
+  }
+  return {
+    id: slug(path),
+    url: path,
+    title: d.title ?? d.name ?? '',
+    name: d.name ?? d.title ?? '',
+    // a place without a summary shows its address
+    summary: d.summary ?? d.teaser ?? d.intro ?? [d.street, d.city].filter(Boolean).join(', '),
+    image,
+    badge: d.badge?.label ?? '',
+    audience: Array.isArray(d.audience) ? d.audience[0] : (d.eyebrow ?? d.category ?? ''),
+    priceLabel: d.price?.label ?? '',
+    featured: d.featured ? 'true' : '',
+    start: d.start ?? '',
+    end: d.end ?? '',
+    street: d.street ?? '',
+    city: d.city ?? '',
+    hours: d.hours ?? '',
+  };
+}
+
+/**
+ * The rows a screen lists, from its source: a sheet or query index (`/en/data/offers.json`)
+ * or a Structured Content collection (`/en/data/collections/offers`), whose entries are read
+ * in the collection's order. Entries that can't be read are left out.
+ */
+// A list shows at most this many items, and a collection's entries load this many at a time,
+// so a big collection can't make every visitor fetch hundreds of documents.
+export const MAX_ROWS = 60;
+const PARALLEL = 6;
+
+export async function getRows(source, limit) {
+  // a sheet or the pages of a folder are one request: all their rows unless a limit is given;
+  // a collection costs a request per entry, so it never loads more than MAX_ROWS
+  const max = Math.min(Math.max(Number(limit) || MAX_ROWS, 1), MAX_ROWS);
+  const some = (rows) => (limit ? rows.slice(0, max) : rows);
+  if (source.startsWith('pages:')) return some(await pageRows(source.slice(6)));
+  const json = await getJSON(/\.json$/.test(source) ? source : `${source}.json`);
+  if (json.metadata?.schemaName !== 'collection') return some(json.data ?? []);
+  const paths = [...new Set((json.data?.items ?? [])
+    .filter((item) => typeof item === 'string' && /^\/[a-z0-9]/.test(item))
+    .map((item) => item.replace(/\.json$/, '')))].slice(0, max);
+  const rows = new Array(paths.length).fill(null);
+  let next = 0;
+  const worker = async () => {
+    while (next < paths.length) {
+      const i = next;
+      next += 1;
+      try {
+        rows[i] = entryRow(paths[i], await getJSON(`${paths[i]}.json`));
+      } catch (error) {
+        console.error(error);
+      }
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(PARALLEL, paths.length) }, worker));
+  return rows.filter(Boolean);
+}
+
 /**
  * The site's products, in the order of its products sheet, from Edge Commerce's product index (published
  * products). Rows have the sheet's columns; url is the product page and image an absolute URL.
@@ -106,13 +182,45 @@ export async function getProducts(index) {
     .sort((a, b) => (Number(a.position) || 0) - (Number(b.position) || 0));
 }
 
-/** The app document's data. */
+/** The site's pages from its query index (all slices), for sites without an app document. */
+export async function getPages() {
+  const rows = [];
+  for (let offset = 0; offset < 10000; offset += 1000) {
+    // the index answers 1000 rows at most per request
+    const json = await getJSON(`/query-index.json?offset=${offset}&limit=1000`);
+    rows.push(...(json.data ?? []));
+    if (!json.data?.length || rows.length >= (json.total ?? 0)) break;
+  }
+  return rows;
+}
+
+/**
+ * The pages under a folder (`/en/stories/`), from the query index, as card rows: their
+ * title, description and image. Pages marked noindex are left out.
+ */
+async function pageRows(prefix) {
+  if (!/^\/[a-z0-9/-]*$/.test(prefix)) return [];
+  return (await getPages())
+    .filter((p) => typeof p.path === 'string' && p.path.startsWith(prefix) && p.path !== prefix)
+    .filter((p) => !/noindex/i.test(p.robots ?? ''))
+    .map((p) => ({
+      id: slug(p.path.replace(/\/$/, '')),
+      url: p.path,
+      title: p.title ?? '',
+      name: p.title ?? '',
+      summary: p.description ?? '',
+      image: p.image && !p.image.includes('default-meta-image') ? p.image : '',
+    }));
+}
+
+/** The app document's data. Fails with { missing: true } when the site has none. */
 export async function getExperience() {
   const [json, worker] = EXPERIENCE;
   const ping = await fetch(PING);
   if (!ping.ok) throw new Error(`site check: ${ping.status}`);
   const helix6 = ping.headers.has('x-api-upgrade-available');
   const resp = await fetch(helix6 ? json : worker, { cache: 'no-cache' });
+  if (resp.status === 404) throw Object.assign(new Error('no app document'), { missing: true });
   if (!resp.ok) throw new Error(`app document: ${resp.status}`);
   return (await resp.json()).data;
 }
