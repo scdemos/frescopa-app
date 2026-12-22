@@ -34,7 +34,9 @@ body {
 }
 
 .panel {
-  width: 300px;
+  width: 380px;
+  max-width: 100%;
+  box-sizing: border-box;
   padding: 16px;
   border-radius: 16px;
   background: #151325;
@@ -81,10 +83,44 @@ body {
 }
 
 #requests li {
+  border-top: 1px solid #fff1;
+}
+
+#requests summary {
   display: flex;
   gap: 8px;
   padding: 4px 0;
-  border-top: 1px solid #fff1;
+  cursor: pointer;
+}
+
+/* the marker flex removes: ▸ closed, ▾ open */
+#requests summary::before {
+  content: '▸';
+  color: #aaa;
+}
+
+#requests [open] > summary::before { content: '▾'; }
+
+#requests a {
+  display: block;
+  margin: 4px 0 6px;
+  color: #aaa;
+  overflow-wrap: anywhere;
+}
+
+#requests pre {
+  max-height: 260px;
+  margin: 0 0 10px;
+  padding: 10px;
+  border-radius: 10px;
+  background: #0006;
+  overflow: auto;
+  font-size: 11px;
+}
+
+#requests .query {
+  background: #3b2a7a;
+  white-space: pre-wrap;
 }
 
 #requests .status { color: #3ddc84; }
@@ -94,6 +130,11 @@ body {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+#requests [open] .path {
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 /* hides or shows the request panel; sits in its own strip so it never covers the phone or panel */

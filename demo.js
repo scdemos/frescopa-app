@@ -6,16 +6,55 @@ if (window.matchMedia('(max-width: 599px)').matches) window.location.replace(app
 else frame.src = appUrl;
 const requests = document.getElementById('requests');
 
+const node = (tag, props, ...children) => {
+  const el = Object.assign(document.createElement(tag), props);
+  el.append(...children);
+  return el;
+};
+
+/** What a request returned, read again from the same address when it's opened: JSON indented, long answers cut. */
+async function response(url) {
+  try {
+    const text = await (await fetch(url)).text();
+    let shown = text;
+    try { shown = JSON.stringify(JSON.parse(text), null, 2); } catch { /* HTML: as it is */ }
+    return shown.length > 6000 ? `${shown.slice(0, 6000)}\n…` : shown;
+  } catch (error) {
+    return String(error);
+  }
+}
+
+/** The address, the GraphQL query if it's one, and the response. */
+function detail(url) {
+  const graphql = new URL(url).searchParams.get('q');
+  const body = node('pre', { textContent: '…', tabIndex: 0 });
+  response(url).then((text) => { body.textContent = text; });
+  return [
+    node('a', {
+      href: url, target: '_blank', rel: 'noopener', textContent: url,
+    }),
+    ...(graphql ? [node('pre', { className: 'query', textContent: graphql, tabIndex: 0 })] : []),
+    body,
+  ];
+}
+
 window.addEventListener('message', (event) => {
   if (event.origin !== window.location.origin || event.data?.type !== 'content-request') return;
-  const { path, status, ms } = event.data;
-  const item = document.createElement('li');
-  item.append(
+  const {
+    path, url, status, ms,
+  } = event.data;
+  if (!/^https?:/.test(url)) return;
+  const summary = node(
+    'summary',
+    {},
     Object.assign(document.createElement('span'), { className: 'status', textContent: status || '' }),
     Object.assign(document.createElement('span'), { className: 'path', textContent: path }),
     Object.assign(document.createElement('span'), { className: 'ms', textContent: `${ms} ms` }),
   );
-  requests.prepend(item);
+  const details = node('details', {}, summary);
+  // loaded the first time it's opened, so the list itself makes no requests
+  details.addEventListener('toggle', () => details.append(...detail(url)), { once: true });
+  requests.prepend(node('li', {}, details));
   while (requests.children.length > 20) requests.lastElementChild.remove();
 });
 
