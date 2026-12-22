@@ -1,5 +1,5 @@
 import {
-  DOCUMENT, EXPERIENCE, LOCAL, LOCALE, ORG, SITE, SITE_NAME, STUDIO_PREVIEW, getExperience,
+  DOCUMENT, EXPERIENCE, LOCAL, LOCALE, ORG, QUERY_API, SITE, SITE_NAME, STUDIO_PREVIEW, getExperience,
   getPages, isFragmentPath, loadEmbed,
 } from './eds.js';
 import { el, icon } from './ui.js';
@@ -57,7 +57,7 @@ function buildScreens() {
     const base = BUILT_IN[s.id] ?? {};
     // a new screen without a layout shows cards; a built-in one keeps its own
     const layout = LAYOUTS[s.layout] ?? base.layout ?? LAYOUTS.cards;
-    const source = typeof s.source === 'string' && /^(\/|pages:\/)/.test(s.source) ? s.source : base.source;
+    const source = typeof s.source === 'string' && /^(\/|pages:\/|query:)/.test(s.source) ? s.source : base.source;
     if (!layout || !source) return;
     SCREENS[s.id] = {
       layout,
@@ -312,6 +312,12 @@ function reportRequests() {
     list.getEntries()
       .map((e) => {
         if (EXPERIENCE.some((url) => e.name.startsWith(url))) return { e, path: `${DOCUMENT} (app document)` };
+        if (e.name.startsWith(QUERY_API)) {
+          // the query as authored, without the GraphQL around it
+          const graphql = new URL(e.name).searchParams.get('q') ?? '';
+          const [, q] = graphql.match(/q: ("(?:[^"\\]|\\.)*")/) ?? [];
+          return { e, path: `GraphQL ${q ? JSON.parse(q) : ''}` };
+        }
         if (e.name.startsWith(SITE) && /\.(json|plain\.html)(\?|$)/.test(e.name)) return { e, path: e.name.slice(SITE.length) };
         return null;
       })
@@ -319,6 +325,7 @@ function reportRequests() {
       .forEach(({ e, path }) => window.parent.postMessage({
         type: 'content-request',
         path,
+        url: e.name,
         status: e.responseStatus,
         ms: Math.round(e.duration),
       }, window.location.origin));

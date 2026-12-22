@@ -7,9 +7,12 @@ export const ORG = 'scdemos';
 // ?site= picks another Frescopa site in scdemos, such as a clone (a Frescopa Studio
 // channel can pass it as {site}); without it the app shows scdemos/demo.
 const PARAMS = new URLSearchParams(window.location.search);
-export const SITE_NAME = PARAMS.get('site') ?? 'demo';
+// `scdemos/<site>`, with or without a leading slash, works too.
+export const SITE_NAME = (PARAMS.get('site') ?? 'demo').replace(new RegExp(`^/?${ORG}/`), '');
 if (SITE_NAME.length > 50 || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(SITE_NAME)) {
-  throw new Error('Invalid site parameter: use up to 50 lowercase letters, numbers and single hyphens.');
+  const message = 'Invalid site parameter: use up to 50 lowercase letters, numbers and single hyphens.';
+  document.getElementById('view').textContent = message; // nothing else can start without a site
+  throw new Error(message);
 }
 // Where the Frescopa content lives in the site (a folder such as /drafts/frescopa while
 // it's authored there), and the site branch that serves its code.
@@ -92,6 +95,10 @@ export async function getSheet(path) {
 
 const slug = (path) => path.split('/').pop();
 
+// The Structured Content API's index of the site's entries, which it searches with GraphQL.
+// See https://www.aem.live/docs/ew/developing/structured-content-api
+export const QUERY_API = `https://sc-api.aem.services/${PREVIEW ? 'preview' : 'live'}/${ORG}/${SITE_NAME}/query.json`;
+
 /**
  * A Structured Content entry as a row with the columns the screens read from sheets
  * (title, summary, image, badge, audience, priceLabel, url; name, street, city, hours
@@ -118,7 +125,7 @@ function entryRow(path, { data: d = {} }) {
     image,
     badge: d.badge?.label ?? '',
     audience: Array.isArray(d.audience) ? d.audience[0] : (d.eyebrow ?? d.category ?? ''),
-    priceLabel: d.price?.label ?? '',
+    priceLabel: typeof d.price === 'string' ? d.price : (d.price?.label ?? ''),
     featured: d.featured ? 'true' : '',
     start: d.start ?? '',
     end: d.end ?? '',
@@ -144,6 +151,7 @@ export async function getRows(source, limit) {
   const max = Math.min(Math.max(Number(limit) || MAX_ROWS, 1), MAX_ROWS);
   const some = (rows) => (limit ? rows.slice(0, max) : rows);
   if (source.startsWith('pages:')) return some(await pageRows(source.slice(6)));
+  if (source.startsWith('query:')) return queryRows(source.slice(6).trim(), max);
   const json = await getJSON(/\.json$/.test(source) ? source : `${source}.json`);
   if (json.metadata?.schemaName !== 'collection') return some(json.data ?? []);
   const paths = [...new Set((json.data?.items ?? [])
@@ -211,6 +219,31 @@ async function pageRows(prefix) {
       summary: p.description ?? '',
       image: p.image && !p.image.includes('default-meta-image') ? p.image : '',
     }));
+}
+
+/**
+ * The entries that match a query (`schemaName:event price:"Free for members"`), found with
+ * GraphQL in one request. The index also holds rendered pages, which have no `data`, and can hold
+ * settings documents (/data/, /app/) and other languages: they're left out before the limit applies, so they don't use it up.
+ */
+async function queryRows(q, limit) {
+  if (!q) return [];
+  const graphql = `{ results(q: ${JSON.stringify(q)}) { data { path data } } }`;
+  const resp = await fetch(`${QUERY_API}?q=${encodeURIComponent(graphql)}`, { signal: AbortSignal.timeout(8000) }); // Home waits for its rows
+  if (!resp.ok) throw new Error(`query ${q}: ${resp.status}`);
+  const json = await resp.json();
+  if (json.errors?.length) throw new Error(`query ${q}: ${json.errors[0].message}`);
+  return (json.data?.results?.data ?? json.data ?? [])
+    .filter(({ path, data }) => data && path?.startsWith(`${LOCALE}/`) && !/\/(data|app)\//.test(path))
+    .slice(0, limit)
+    .flatMap((entry) => {
+      try {
+        return [entryRow(entry.path.replace(/\.json$/, ''), entry)];
+      } catch (error) {
+        console.error(error); // one bad entry doesn't hide the others
+        return [];
+      }
+    });
 }
 
 /** The app document's data. Fails with { missing: true } when the site has none. */

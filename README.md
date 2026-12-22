@@ -3,7 +3,7 @@
 An installable web app (PWA) for the demo sites on [AEM Edge Delivery Services](https://www.aem.live/). It has no content of its own: everything it shows comes from a site in `scdemos`, authored in Experience Workspace (DA). One app serves every demo site and its clones: [scdemos/demo](https://github.com/scdemos/demo) (Frescopa, sheets), [scdemos/demo-sc](https://github.com/scdemos/demo-sc) (Frescopa on Structured Content) and any site cloned from them in CloneIt.
 
 - App: https://scdemos.github.io/frescopa-app/app/ (open on a phone, then Add to Home Screen)
-- Demo page (the app in a phone frame, plus the content requests it makes): https://scdemos.github.io/frescopa-app/
+- Demo page (the app in a phone frame, plus the content requests it makes; open a request to see its address and response, and for a GraphQL list the query): https://scdemos.github.io/frescopa-app/
 
 ## Open the app for a site
 
@@ -11,7 +11,7 @@ Add parameters to the app URL or the demo page URL (the demo page passes them to
 
 | Parameter | Default | What it does |
 |---|---|---|
-| `site` | `demo` | The site in `scdemos` to read: `demo`, `demo-sc`, `demo-hlx6` (the Helix 6 copy of `demo`) or a clone such as `mywknd`. Lowercase letters, numbers and single hyphens, up to 50; anything else is refused |
+| `site` | `demo` | The site in `scdemos` to read: `demo`, `demo-sc`, `demo-hlx6` (the Helix 6 copy of `demo`) or a clone such as `mywknd`. `scdemos/mywknd` works too. Lowercase letters, numbers and single hyphens, up to 50; anything else is refused with a message |
 | `preview` | off | Read previewed content (`aem.page`) instead of published content (`aem.live`). Frescopa Studio opens the app this way |
 | `doc` | `/en/app/experience` | Another app document in an `/app` folder of the site, e.g. `/en/app/experience-next` for a next release. Anything else falls back to the default |
 | `network` | `on` | Demo page only: `off` hides the request panel. The *Network requests* checkbox (top right) does the same, and the browser remembers the choice |
@@ -131,11 +131,28 @@ A screen's or a row's *List* is one of:
 | List | Example | Items |
 |---|---|---|
 | A sheet or query index | `/en/data/offers.json` | Its rows. Columns the cards read: `title`, `summary`, `image`, `badge`, `audience` or `category`, `priceLabel`, `period`, `url`; places read `name`, `street`, `city`, `hours`; offers also `start`, `end`, `featured` |
-| A Structured Content collection | `/en/data/collections/offers` | Its entries, in the collection's order. The app maps their fields (`title` or `name`, `summary`, `teaser` or `intro`, `image`, `badge.label`, `audience`, `price.label`, `street`, `city`, `hours`, `featured`, `start`, `end`), and each opens its own page. At most 60 entries |
+| A Structured Content collection | `/en/data/collections/offers` | Its entries, in the collection's order. The app maps their fields (`title` or `name`, `summary`, `teaser` or `intro`, `image`, `badge.label`, `audience`, `price` or `price.label`, `street`, `city`, `hours`, `featured`, `start`, `end`), and each opens its own page. At most 60 entries |
 | The pages of a folder | `pages:/en/stories/` | The folder's pages from the query index: title, description, image. Pages marked `noindex` are left out |
+| A query on Structured Content | `query:schemaName:event price:free` | Every entry that matches, found with GraphQL in one request. See [GraphQL lists](#graphql-lists). At most 60 entries |
 | Edge Commerce products | `/en/products/index.json` (layout `products`) | The site's published products in Edge Commerce |
 
 Icons: `home`, `tag`, `bag`, `person`, `pin`, `calendar`, `clock`, `chat`. A new layout or icon is the only change that needs code.
+
+### GraphQL lists
+
+A collection is a list an author curates. A query finds entries by their fields, so an entry that matches shows up without anyone editing a list, once it's in the query index (below). Type it in *List* after `query:`; the app sends it to the [Structured Content API](https://www.aem.live/docs/ew/developing/structured-content-api) as GraphQL, and the request panel shows it as *GraphQL*:
+
+| List | Finds |
+|---|---|
+| `query:schemaName:event price:free` | Events whose price says free |
+| `query:schemaName:event location:"/en/locations/new-york"` | Events at that location |
+| `query:austin` | Any entry that mentions Austin |
+
+- Terms are combined with AND; quote a phrase. It's a text search, so there's no greater-than, no date range and no sorting: entries come back ordered by path.
+- It needs a Structured Content site (`demo-sc` and its clones) whose entries are in the API's query index. `?preview` searches the preview index, the live app the published one.
+- **Previewing or publishing an entry in the editor doesn't update the index.** Reindex the entry after a change: `POST https://sc-api.aem.services/{preview|live}/scdemos/<site>/query.json` with `{"paths":["en/events/open-house.json"]}` and an Adobe IMS token (`Authorization: Bearer …`).
+- An entry shares its path with its page, and a site-wide index job can replace the entry with the page, which has no fields to query. Then the row is hidden, or the screen is empty. Put all entries back with `node tools/sc-setup/sc-setup.mjs --org scdemos --site <site> --steps index,verify` from the site repo. Check this before a demo.
+- To try a query first, use the [API Explorer](https://sc-api.aem.services/explorer/).
 
 ### Where the schema lives
 
@@ -170,7 +187,7 @@ Studio is a DA app in the site repo, `/tools/frescopa-studio`, e.g. for demo: [F
 |---|---|
 | "Frescopa can't load right now" | The app couldn't read its document: check `?site=` and that the document is published (or use `?preview`), and the browser console for the error. Only a missing document (404) falls back to the page index, and that fallback needs at least two folders of indexed pages |
 | Tabs built from folders, not your tabs | The site has no app document at that path: create `/en/app/experience` and preview or publish it |
-| A screen or row is empty | Its list is wrong or not published. Open it on the site (`aem.page` with `?preview`, else `aem.live`): a sheet at its path (`/en/data/offers.json`), a collection with `.json` added (`/en/data/collections/offers.json`), a `pages:` list in `/query-index.json`. A collection needs its entries published too |
+| A screen or row is empty | Its list is wrong or not published. Open it on the site (`aem.page` with `?preview`, else `aem.live`): a sheet at its path (`/en/data/offers.json`), a collection with `.json` added (`/en/data/collections/offers.json`), a `pages:` list in `/query-index.json`. A collection needs its entries published too. A `query:` list needs the entries in the query index: see [GraphQL lists](#graphql-lists) |
 | An item opens the wrong page | Set or clear the screen's *Item opens*. Empty opens the item's own page |
 | Offers missing | The `offers` layout hides offers outside their start and end dates |
 | No brand colours or font | Colours must be `#rrggbb`; the font stylesheet must come from Google Fonts, Adobe Fonts (`use.typekit.net`) or Bunny Fonts |
@@ -186,7 +203,7 @@ index.html, demo.*   demo page: the app in a phone frame, the request list and i
 app/
   index.html         the app
   app.js             app document, screens, brand, tabs, navigation, link handling, Studio drafts, page-index fallback
-  eds.js             everything that talks to AEM: the app document, lists (sheets, collections, pages), products, aem-embed
+  eds.js             everything that talks to AEM: the app document, lists (sheets, collections, pages, GraphQL queries), products, aem-embed
   sheet.js           bottom sheet for embedded fragments
   ui.js              el(), icons, format()
   screens/           one file per layout: home, offers, products, locations (places), cards, page; card.js draws a card
